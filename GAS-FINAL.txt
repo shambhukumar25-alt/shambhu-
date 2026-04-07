@@ -1,0 +1,137 @@
+function doPost(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const data = JSON.parse(e.postData.contents);
+    const MAX_ROWS = 10000;
+
+    // Get or create sheet
+    let sheet = getOrCreateSheet(ss);
+
+    // Create headers if empty
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(['Name', 'Phone', 'Email', 'Timestamp']);
+      sheet.getRange("A1:D1").setFontWeight("bold").setBackground("#667eea").setFontColor("#FFFFFF");
+    }
+
+    // ========== REGISTER ACTION ==========
+    if (data.action === "register") {
+      // Check if phone or email already exists (in all sheets)
+      let allSheets = ss.getSheets();
+      
+      for (let s = 0; s < allSheets.length; s++) {
+        let tempSheet = allSheets[s];
+        if (tempSheet.getLastRow() > 1) {
+          let allData = tempSheet.getRange("A2:C" + tempSheet.getLastRow()).getValues();
+          
+          for (let i = 0; i < allData.length; i++) {
+            let existingPhone = allData[i][1].toString().trim();
+            let existingEmail = allData[i][2].toString().toLowerCase().trim();
+            let newPhone = data.phone.toString().trim();
+            let newEmail = data.email.toString().toLowerCase().trim();
+            
+            if (existingPhone === newPhone) {
+              return createResponse({status: 'error', message: '❌ Phone number pehle se registered hai!'});
+            }
+            if (existingEmail === newEmail) {
+              return createResponse({status: 'error', message: '❌ Email pehle se registered hai!'});
+            }
+          }
+        }
+      }
+
+      // Add new user
+      sheet.appendRow([data.name, data.phone, data.email, new Date()]);
+      
+      // Auto-resize columns
+      sheet.autoResizeColumns(1, 4);
+      
+      return createResponse({status: 'success', message: '✅ Registration successful! Welcome ' + data.name});
+    }
+
+    // ========== LOGIN ACTION ==========
+    if (data.action === "login") {
+      // Check all sheets for matching phone and email
+      let allSheets = ss.getSheets();
+      let foundUser = null;
+      let searchedSheets = 0;
+      
+      for (let s = 0; s < allSheets.length; s++) {
+        let tempSheet = allSheets[s];
+        searchedSheets++;
+        
+        if (tempSheet.getLastRow() < 2) {
+          // No data in this sheet
+          continue;
+        }
+        
+        let allData = tempSheet.getRange("A2:C" + tempSheet.getLastRow()).getValues();
+        
+        for (let i = 0; i < allData.length; i++) {
+          let cellName = (allData[i][0] || "").toString().trim();
+          let cellPhone = (allData[i][1] || "").toString().trim().replace(/[^0-9]/g, '');
+          let cellEmail = (allData[i][2] || "").toString().toLowerCase().trim();
+          
+          let loginPhone = (data.phone || "").toString().trim().replace(/[^0-9]/g, '');
+          let loginEmail = (data.email || "").toString().toLowerCase().trim();
+          
+          // DEBUG: Log for checking
+          Logger.log("Row " + (i+1) + " - Phone: [" + cellPhone + "] vs [" + loginPhone + "] | Email: [" + cellEmail + "] vs [" + loginEmail + "]");
+          
+          if (cellPhone === loginPhone && cellEmail === loginEmail) {
+            Logger.log("✅ MATCH FOUND! Name: " + cellName);
+            
+            return createResponse({
+              status: 'success',
+              match: true,
+              message: '✅ Login successful! Welcome back ' + cellName,
+              name: cellName,
+              phone: cellPhone,
+              email: cellEmail
+            });
+          }
+        }
+        
+        if (foundUser) break;
+      }
+
+      // If not found
+      return createResponse({
+        status: 'error',
+        match: false,
+        message: '❌ Data not found! Phone aur Email match nahi ho rahe ya data delete ho gaya hai.'
+      });
+    }
+
+    return createResponse({status: 'error', message: '❌ Invalid action'});
+
+  } catch (err) {
+    return createResponse({status: 'error', message: '❌ Server Error: ' + err.toString()});
+  }
+}
+
+// Function to get active sheet or create new one if full
+function getOrCreateSheet(ss) {
+  const MAX_ROWS = 10000;
+  let sheets = ss.getSheets();
+  let lastSheet = sheets[sheets.length - 1];
+
+  // Check if last sheet is full
+  if (lastSheet.getLastRow() >= MAX_ROWS) {
+    // Create new sheet with auto-increment name
+    let newSheetName = "Sheet" + (sheets.length + 1);
+    let newSheet = ss.insertSheet(newSheetName, sheets.length);
+    
+    // Add headers to new sheet
+    newSheet.appendRow(['Name', 'Phone', 'Email', 'Timestamp']);
+    newSheet.getRange("A1:D1").setFontWeight("bold").setBackground("#667eea").setFontColor("#FFFFFF");
+    
+    return newSheet;
+  }
+
+  return lastSheet;
+}
+
+function createResponse(data) {
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}

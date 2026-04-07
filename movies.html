@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CinemaHub - Watch Free Movies Online</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f0f0f;
+            color: #fff;
+        }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 30px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #f39c12;
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 15px rgba(243, 156, 18, 0.5);
+        }
+
+        .search-box input::placeholder {
+            color: #999;
+        }
+
+        .header-btn {
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            border: none;
+            border-radius: 25px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .header-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(243, 156, 18, 0.4);
+        }
+
+        /* HERO SECTION */
+        .hero {
+            height: 500px;
+            background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500"><rect fill="%231a1a2e" width="1200" height="500"/></svg>');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0 60px;
+        }
+
+        .hero-content h1 {
+            font-size: 54px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            max-width: 700px;
+            line-height: 1.2;
+        }
+
+        .hero-content p {
+            font-size: 18px;
+            color: #999;
+            max-width: 600px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .hero-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .hero-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(243, 156, 18, 0.5);
+        }
+
+        /* MAIN CONTENT */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .section {
+            margin: 60px 0;
+        }
+
+        .section-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            color: #f39c12;
+        }
+
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .movie-card {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            aspect-ratio: 2/3;
+        }
+
+        .movie-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(243, 156, 18, 0.4);
+        }
+
+        .movie-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .movie-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .movie-card:hover .movie-overlay {
+            opacity: 1;
+        }
+
+        .play-btn {
+            width: 60px;
+            height: 60px;
+            background: #f39c12;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .movie-overlay:hover .play-btn {
+            transform: scale(1.1);
+        }
+
+        .movie-title {
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* FOOTER */
+        footer {
+            background: #1a1a2e;
+            padding: 40px 20px;
+            text-align: center;
+            color: #999;
+            margin-top: 60px;
+            border-top: 1px solid #333;
+        }
+
+        footer p {
+            margin-bottom: 10px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .search-box {
+                max-width: 100%;
+                margin: 0;
+            }
+
+            .hero {
+                height: 350px;
+                padding: 0 30px;
+            }
+
+            .hero-content h1 {
+                font-size: 36px;
+            }
+
+            .movies-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 15px;
+            }
+
+            .section-title {
+                font-size: 24px;
+            }
+        }
+
+        /* CATEGORY BUTTONS */
+        .categories {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .category-btn {
+            padding: 8px 20px;
+            background: rgba(243, 156, 18, 0.2);
+            border: 1px solid #f39c12;
+            color: #f39c12;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .category-btn:hover, .category-btn.active {
+            background: #f39c12;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <header>
+        <div class="header-content">
+            <div class="logo">🎬 CinemaHub</div>
+            <div class="search-box">
+                <input type="text" placeholder="Search movies..." id="searchBox">
+            </div>
+            <button class="header-btn" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Free Movies Online, Watch Anytime Anywhere.</h1>
+            <p>The search is over! Let us help you find the perfect movie to watch tonight for free.</p>
+            <button class="hero-btn" onclick="window.open('https://vegamoveis.us/', '_self')">Watch Free</button>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+        <!-- TRENDING -->
+        <section class="section">
+            <h2 class="section-title">🔥 Trending Now</h2>
+            <div class="categories">
+                <button class="category-btn active">All</button>
+                <button class="category-btn">Action</button>
+                <button class="category-btn">Comedy</button>
+                <button class="category-btn">Drama</button>
+                <button class="category-btn">Horror</button>
+                <button class="category-btn">Sci-Fi</button>
+                <button class="category-btn">Romance</button>
+            </div>
+            <div class="movies-grid" id="trendingMovies">
+                <!-- MOVIES WILL BE LOADED HERE -->
+            </div>
+        </section>
+
+        <!-- POPULAR -->
+        <section class="section">
+            <h2 class="section-title">⭐ Most Popular</h2>
+            <div class="movies-grid" id="popularMovies">
+                <!-- MOVIES WILL BE LOADED HERE -->
+            </div>
+        </section>
+
+        <!-- TOP RATED -->
+        <section class="section">
+            <h2 class="section-title">🏆 Top Rated</h2>
+            <div class="movies-grid" id="topRatedMovies">
+                <!-- MOVIES WILL BE LOADED HERE -->
+            </div>
+        </section>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>&copy; 2026 CinemaHub. All rights reserved.</p>
+        <p>Watch your favorite movies online for free. No ads, no limits.</p>
+    </footer>
+
+    <script>
+        const API = "https://script.google.com/macros/s/AKfycbyM_2Aidv-vlRB6msSiN7YXiR1hbVznDOB6If7urcUvuvCQSn3Hap5AzZmpcsndeFQ/exec";
+
+        // Sample movies data (with gradient placeholders)
+        const movies = [
+            { id: 1, title: "The Shawshank Redemption", category: "Drama", rating: 9.3 },
+            { id: 2, title: "The Dark Knight", category: "Action", rating: 9.0 },
+            { id: 3, title: "Inception", category: "Sci-Fi", rating: 8.8 },
+            { id: 4, title: "Forrest Gump", category: "Drama", rating: 8.8 },
+            { id: 5, title: "The Lion King", category: "Comedy", rating: 8.5 },
+            { id: 6, title: "Titanic", category: "Romance", rating: 7.8 },
+            { id: 7, title: "Avatar", category: "Sci-Fi", rating: 7.8 },
+            { id: 8, title: "The Ring", category: "Horror", rating: 7.3 },
+            { id: 9, title: "Deadpool", category: "Action", rating: 7.6 },
+            { id: 10, title: "Joker", category: "Drama", rating: 8.4 },
+            { id: 11, title: "Mad Max Fury Road", category: "Action", rating: 8.1 },
+            { id: 12, title: "Pulp Fiction", category: "Drama", rating: 8.9 },
+        ];
+
+        // Load movies on page load
+        window.addEventListener('load', () => {
+            loadMovies();
+        });
+
+        function loadMovies() {
+            const trendingContainer = document.getElementById('trendingMovies');
+            const popularContainer = document.getElementById('popularMovies');
+            const topRatedContainer = document.getElementById('topRatedMovies');
+
+            trendingContainer.innerHTML = movies.slice(0, 6).map(movie => createMovieCard(movie)).join('');
+            popularContainer.innerHTML = movies.slice(6, 12).map(movie => createMovieCard(movie)).join('');
+            topRatedContainer.innerHTML = movies.slice(0, 6).map(movie => createMovieCard(movie)).join('');
+        }
+
+        function createMovieCard(movie) {
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#00f2fe', '#43e97b'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            return `
+                <div class="movie-card" data-title="${movie.title}" data-category="${movie.category}">
+                    <div style="background: linear-gradient(135deg, ${randomColor}, ${colors[(movies.indexOf(movie) + 1) % colors.length]}); width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 20px; text-align: center;">
+                        <span>${movie.title}</span>
+                    </div>
+                    <div class="movie-overlay">
+                        <div class="play-btn">▶</div>
+                        <div class="movie-title">${movie.title}</div>
+                        <div style="font-size: 12px; color: #f39c12; margin-top: 5px;">⭐ ${movie.rating}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function logout() {
+            if (confirm("Are you sure you want to logout?")) {
+                window.location.href = "index.html";
+            }
+        }
+
+        // Search functionality
+        document.getElementById('searchBox').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const allCards = document.querySelectorAll('.movie-card');
+            
+            allCards.forEach(card => {
+                const movieTitle = card.getAttribute('data-title').toLowerCase();
+                const movieCategory = card.getAttribute('data-category').toLowerCase();
+                
+                if (movieTitle.includes(searchTerm) || movieCategory.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // Show no results message if needed
+            const visibleCards = document.querySelectorAll('.movie-card[style*="display: block"], .movie-card:not([style*="display: none"])');
+            if (visibleCards.length === 0) {
+                console.log("No movies found matching:", searchTerm);
+            }
+        });
+
+        // Category filter
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                
+                const selectedCategory = e.target.textContent.trim();
+                const allCards = document.querySelectorAll('.movie-card');
+                
+                allCards.forEach(card => {
+                    const movieCategory = card.getAttribute('data-category');
+                    
+                    if (selectedCategory === 'All' || movieCategory === selectedCategory) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+const SHEET_ID = "1IPCTaUxhS8na7TB-x0SqXiO8E51ZSwV-HReqJzrImcM";
+const MAX_ROWS = 10000;
+
+function doPost(e) {
+  try {
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    const data = JSON.parse(e.postData.contents);
+
+    let sheet = getOrCreateSheet(ss);
+
+    // HEADER SETUP (only if empty sheet)
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(['Name', 'Phone', 'Email', 'Timestamp']);
+      
+      // Header styling - different colors
+      sheet.getRange("A1").setFontWeight("bold").setBackground("#E67E22").setFontColor("#FFFFFF"); // Name - Orange
+      sheet.getRange("B1").setFontWeight("bold").setBackground("#2980B9").setFontColor("#FFFFFF"); // Phone - Blue
+      sheet.getRange("C1").setFontWeight("bold").setBackground("#27AE60").setFontColor("#FFFFFF"); // Email - Green
+      sheet.getRange("D1").setFontWeight("bold").setBackground("#8E44AD").setFontColor("#FFFFFF"); // Timestamp - Purple
+    }
+
+    let allData = sheet.getDataRange().getValues();
+
+    // ================= REGISTER =================
+    if (data.action === "register") {
+
+      let newPhone = (data.phone || "").toString().trim();
+      let newEmail = (data.email || "").toString().toLowerCase().trim();
+
+      // duplicate check
+      for (let i = 1; i < allData.length; i++) {
+        let phone = (allData[i][1] || "").toString().trim();
+        let email = (allData[i][2] || "").toString().toLowerCase().trim();
+
+        if (phone === newPhone) {
+          return output({status: "error", message: "❌ Phone already registered"});
+        }
+
+        if (email === newEmail) {
+          return output({status: "error", message: "❌ Email already registered"});
+        }
+      }
+
+      // insert safe - find empty row first, then add with color
+      addDataToSheet(ss, sheet, [data.name, newPhone, newEmail, new Date()]);
+
+      return output({status: "success", message: "✅ Registration successful"});
+    }
+
+    // ================= LOGIN =================
+    if (data.action === "login") {
+
+      let loginPhone = (data.phone || "").toString().trim();
+      let loginEmail = (data.email || "").toString().toLowerCase().trim();
+
+      for (let i = 1; i < allData.length; i++) {
+        let name = allData[i][0];
+        let phone = (allData[i][1] || "").toString().trim();
+        let email = (allData[i][2] || "").toString().toLowerCase().trim();
+
+        if (phone === loginPhone && email === loginEmail) {
+          return output({
+            status: "success",
+            message: "✅ Login successful",
+            name: name
+          });
+        }
+      }
+
+      return output({status: "error", message: "❌ User not found"});
+    }
+
+    return output({status: "error", message: "❌ Invalid action"});
+
+  } catch (err) {
+    return output({status: "error", message: err.toString()});
+  }
+}
+
+//////////////////////////////////////////////////////
+// 🔥 AUTO SHEET CREATION (FULL SYSTEM)
+//////////////////////////////////////////////////////
+function getOrCreateSheet(ss) {
+  let sheets = ss.getSheets();
+  let lastSheet = sheets[sheets.length - 1];
+
+  // if sheet full → create new sheet
+  if (lastSheet.getLastRow() >= MAX_ROWS) {
+
+    let newSheet = ss.insertSheet("Sheet" + (sheets.length + 1));
+
+    newSheet.appendRow(['Name', 'Phone', 'Email', 'Timestamp']);
+    
+    // Header styling - different colors for new sheet
+    newSheet.getRange("A1").setFontWeight("bold").setBackground("#E67E22").setFontColor("#FFFFFF"); // Name - Orange
+    newSheet.getRange("B1").setFontWeight("bold").setBackground("#2980B9").setFontColor("#FFFFFF"); // Phone - Blue
+    newSheet.getRange("C1").setFontWeight("bold").setBackground("#27AE60").setFontColor("#FFFFFF"); // Email - Green
+    newSheet.getRange("D1").setFontWeight("bold").setBackground("#8E44AD").setFontColor("#FFFFFF"); // Timestamp - Purple
+
+    return newSheet;
+  }
+
+  return lastSheet;
+}
+
+//////////////////////////////////////////////////////
+// 🔥 SAFE INSERT WITH COLOR CODING + FILL EMPTY ROWS
+//////////////////////////////////////////////////////
+function addDataToSheet(ss, sheet, row) {
+  let allValues = sheet.getDataRange().getValues();
+  let emptyRowIndex = -1;
+
+  // 1. Search for empty row (where Name and Phone are empty)
+  for (let i = 1; i < allValues.length; i++) {
+    let name = (allValues[i][0] || "").toString().trim();
+    let phone = (allValues[i][1] || "").toString().trim();
+    
+    if (name === "" && phone === "") {
+      emptyRowIndex = i + 1; // Sheet rows are 1-indexed
+      break;
+    }
+  }
+
+  // 2. If empty row found, use it. Otherwise append
+  if (emptyRowIndex !== -1) {
+    sheet.getRange(emptyRowIndex, 1, 1, row.length).setValues([row]);
+  } else {
+    sheet.appendRow(row);
+    emptyRowIndex = sheet.getLastRow();
+  }
+
+  // 3. Apply color to each column
+  sheet.getRange(emptyRowIndex, 1).setFontColor("#E67E22"); // Name - Orange
+  sheet.getRange(emptyRowIndex, 2).setFontColor("#2980B9"); // Phone - Blue
+  sheet.getRange(emptyRowIndex, 3).setFontColor("#27AE60"); // Email - Green
+  sheet.getRange(emptyRowIndex, 4).setFontColor("#8E44AD"); // Timestamp - Purple
+  
+  // Make bold
+  sheet.getRange(emptyRowIndex, 1, 1, row.length).setFontWeight("bold");
+  
+  // Center align
+  sheet.getRange(emptyRowIndex, 1, 1, row.length).setHorizontalAlignment("center");
+}
+
+//////////////////////////////////////////////////////
+// 🔥 RESPONSE FUNCTION
+//////////////////////////////////////////////////////
+function output(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
